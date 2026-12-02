@@ -18,10 +18,7 @@ import {
 import { QueryErrorState } from "../../components/feedback/QueryErrorState";
 import { Skeleton } from "../../components/ui/skeleton";
 import { MonthPill } from "../../components/dashboard/home/MonthPill";
-import {
-  MessBalanceHero,
-  MyBalanceHero,
-} from "../../components/dashboard/home/BalanceHero";
+import { MessBalanceHero } from "../../components/dashboard/home/BalanceHero";
 import { StatTiles } from "../../components/dashboard/home/StatTiles";
 import { QuickActions } from "../../components/dashboard/home/QuickActions";
 import { BazaarApprovals } from "../../components/dashboard/home/BazaarApprovals";
@@ -29,6 +26,7 @@ import { MealsByMember } from "../../components/dashboard/home/MealsByMember";
 import { MySummary } from "../../components/dashboard/home/MySummary";
 import { NoMonthNotice } from "../../components/dashboard/home/NoMonthNotice";
 import { RecentActivity } from "../../components/dashboard/home/RecentActivity";
+import { JoinMessSteps } from "../../components/dashboard/JoinMessSteps";
 
 function InviteBanner() {
   const t = useTranslations("pages.home");
@@ -121,7 +119,7 @@ function MessDashboardView({
 }) {
   const monthQuery = useGetActiveMonth(messId);
   const month = monthQuery.data;
-  const messDashboard = useMessDashboard(isManager ? messId : undefined);
+  const messDashboard = useMessDashboard(messId);
   const memberDashboard = useMemberDashboard(messId);
   const mealSummary = useGetMonthMealSummary(messId, month?.id);
 
@@ -167,19 +165,19 @@ function MessDashboardView({
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-5">
       {/* Main column (desktop) */}
       <div className="contents lg:col-span-2 lg:flex lg:flex-col lg:gap-5">
+        {/* Everyone sees the mess totals here; each person's own balance
+            is in the small summary card (side column on desktop). */}
         <div className="order-1 lg:order-none">
-          {isManager ? (
-            <MessBalanceHero query={messDashboard} />
-          ) : (
-            <MyBalanceHero query={memberDashboard} />
-          )}
+          <MessBalanceHero query={messDashboard} isManager={isManager} />
         </div>
         <div className="order-2 lg:order-none">{stats}</div>
-        {isManager ? (
-          <div className="order-4 empty:hidden lg:order-none">
-            <BazaarApprovals messId={messId} monthId={month.id} />
-          </div>
-        ) : null}
+        <div className="order-4 empty:hidden lg:order-none">
+          <BazaarApprovals
+            messId={messId}
+            monthId={month.id}
+            readOnly={!isManager}
+          />
+        </div>
         <div className="order-7 lg:order-none">
           <RecentActivity messId={messId} />
         </div>
@@ -191,7 +189,7 @@ function MessDashboardView({
           <QuickActions isManager={isManager} />
         </div>
         <div className="order-5 lg:order-none">
-          <MySummary query={memberDashboard} withBalance={isManager} />
+          <MySummary query={memberDashboard} withBalance />
         </div>
         <div className="order-6 lg:order-none">
           <MealsByMember query={mealSummary} />
@@ -240,19 +238,23 @@ export default function DashboardPage() {
           isManager={myMess.current_user_role === "MANAGER"}
         />
       ) : (
-        <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-          <p className="text-lg font-semibold text-foreground">
-            {t("noMessYet")}
-          </p>
-          <p className="mt-1 text-sm text-foreground-muted">
-            {t("createMessStartTracking")}
-          </p>
-          <Link
-            href="/dashboard/create-mess"
-            className="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-          >
-            {t("createMess")}
-          </Link>
+        <div className="rounded-2xl border border-border bg-surface p-5 sm:p-8">
+          <div className="text-center">
+            <p className="text-lg font-semibold text-foreground">
+              {t("noMessYet")}
+            </p>
+            <p className="mt-1 text-sm text-foreground-muted">
+              {t("createMessStartTracking")}
+            </p>
+            <Link
+              href="/dashboard/create-mess"
+              className="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+            >
+              {t("createMess")}
+            </Link>
+          </div>
+          {/* Secondary to Create Mess: a quieter block underneath. */}
+          <JoinMessSteps className="mx-auto mt-6 max-w-md bg-surface-raised" />
         </div>
       )}
     </>

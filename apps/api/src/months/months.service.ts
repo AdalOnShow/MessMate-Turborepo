@@ -358,6 +358,15 @@ export class MonthsService {
     });
     const { mealRate, rows } = computeMemberSummaries(month.id, inputs);
     const active = new Set(inputs.activeMemberIds);
+    // Bazaar is split by meals: with no meals it is charged to nobody.
+    const totalMeals = inputs.mealEntries.reduce(
+      (sum, e) => sum + Number(e.total_meal),
+      0,
+    );
+    const bazaarTotal = inputs.expenses
+      .filter((x) => x.type === 'BAZAAR')
+      .reduce((sum, x) => sum + Number(x.amount), 0);
+    const unallocatedBazaar = totalMeals > 0 ? 0 : roundMoney(bazaarTotal);
 
     const members = await prisma.mess_members.findMany({
       where: { id: { in: [...active] } },
@@ -373,6 +382,7 @@ export class MonthsService {
       title: month.title,
       meal_rate: roundMoney(mealRate),
       pending_bazaar_count: pendingBazaarCount,
+      unallocated_bazaar: unallocatedBazaar,
       members: rows
         .filter((r) => active.has(r.member_id) && userByMember.has(r.member_id))
         .map((r) => ({

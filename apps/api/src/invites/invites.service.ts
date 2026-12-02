@@ -122,6 +122,8 @@ export class InvitesService {
         user_id: userId,
         status: 'PENDING',
         created_at: { gte: inviteCutoff() },
+        // A deleted mess cancels its invites; this also covers a race.
+        mess: { deleted_at: null },
       },
     });
 
@@ -237,7 +239,7 @@ export class InvitesService {
     });
 
     const invites = await prisma.join_requests.findMany({
-      where: { user_id: userId, status: 'PENDING' },
+      where: { user_id: userId, status: 'PENDING', mess: { deleted_at: null } },
       include: {
         mess: { select: { id: true, name: true, slug: true } },
         requester: { select: { id: true, name: true, email: true } },

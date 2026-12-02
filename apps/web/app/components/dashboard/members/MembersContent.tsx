@@ -18,6 +18,7 @@ import { useInviteUser } from "../../../hooks/use-invites";
 import { MemberFiltersBar } from "./MemberFiltersBar";
 import { MemberCards, type MemberCardItem } from "./MemberCards";
 import { MembersDialogs } from "./MembersDialogs";
+import { LeaveMessSection } from "./LeaveMessSection";
 import {
   QueriesErrorState,
   failedQueries,
@@ -186,6 +187,14 @@ export function MembersContent() {
               onRemoveClick={setRemoveDialogMember}
             />
           )}
+
+          {myMess ? (
+            <LeaveMessSection
+              messId={myMess.id}
+              messName={myMess.name}
+              isManager={isManager}
+            />
+          ) : null}
         </div>
       )}
 

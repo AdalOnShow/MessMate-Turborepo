@@ -341,6 +341,64 @@ export class MessesController {
     };
   }
 
+  /** Counts shown in the delete confirm step. Read-only. */
+  @Get(':messId/delete-preview')
+  @UseGuards(RolesGuard)
+  @Roles('MANAGER')
+  async getDeletePreview(
+    @Req() req: AuthenticatedRequest,
+    @Param('messId') messId: string,
+  ) {
+    validateUuid(messId, 'messId');
+    const data = await this.messesService.getDeletePreview(
+      messId,
+      req.user!.id,
+    );
+    return {
+      success: true as const,
+      message: 'Delete preview retrieved successfully',
+      data,
+    };
+  }
+
+  /**
+   * Soft-deletes the mess. Only a manager who is the last active member may
+   * do this (checked again in the service, not just by the guard).
+   */
+  @Delete(':messId')
+  @InvalidatesCache(['live', 'closed'])
+  @UseGuards(RolesGuard)
+  @Roles('MANAGER')
+  async deleteMess(
+    @Req() req: AuthenticatedRequest,
+    @Param('messId') messId: string,
+  ): Promise<{ success: true; message: string }> {
+    validateUuid(messId, 'messId');
+    const actorId = req.user!.id;
+    this.logger.log(`📮 DELETE /messes/${messId} - actor: ${actorId}`);
+
+    await this.messesService.deleteMess(messId, actorId);
+
+    return { success: true, message: 'Mess deleted successfully' };
+  }
+
+  /** The caller leaves the mess. Managers are rejected (hand over first). */
+  @Post(':messId/leave')
+  @InvalidatesCache(['live', 'closed'])
+  @UseGuards(MembershipGuard)
+  async leaveMess(
+    @Req() req: AuthenticatedRequest,
+    @Param('messId') messId: string,
+  ): Promise<{ success: true; message: string }> {
+    validateUuid(messId, 'messId');
+    const actorId = req.user!.id;
+    this.logger.log(`📮 POST /messes/${messId}/leave - actor: ${actorId}`);
+
+    await this.messesService.leaveMess(messId, actorId);
+
+    return { success: true, message: 'You left the mess' };
+  }
+
   /**
    * Hand the caller's manager role to another active member: they become
    * manager and the caller becomes a member, in one transaction.

@@ -11,6 +11,7 @@ import { useGetMyMess, useUpdateMess } from "../../../hooks/use-messes";
 import { Check, Loader2, Pencil, Settings, X } from "lucide-react";
 import { QueryErrorState } from "../../../components/feedback/QueryErrorState";
 import { ManagersSection } from "../../../components/dashboard/settings/ManagersSection";
+import { DeleteMessSection } from "../../../components/dashboard/settings/DeleteMessSection";
 
 function EditableMessInfo() {
   const t = useTranslations("pages.settings");
@@ -303,6 +304,7 @@ function SettingsContent() {
           <EditableMessInfo />
         </div>
         <ManagersSection messId={myMess.id} />
+        <DeleteMessSection messId={myMess.id} messName={myMess.name} />
       </div>
     </>
   );

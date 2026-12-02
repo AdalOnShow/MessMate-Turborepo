@@ -47,6 +47,19 @@ export type MessWithMembership = {
   member_id: string;
 };
 
+/** What deleting a mess would hide, shown in the confirm step. */
+export type MessDeletePreview = {
+  mess_name: string;
+  /** Active members other than the caller. Delete needs this to be 0. */
+  other_members: number;
+  months: number;
+  meal_entries: number;
+  expenses: number;
+  deposits: number;
+  bazaar_submissions: number;
+  pending_invites: number;
+};
+
 @Injectable()
 export class MessesService {
   constructor(private readonly cache: CacheService = new CacheService()) {}
@@ -789,6 +802,204 @@ export class MessesService {
     };
   }
 
+  private async requireManager(
+    db: Prisma.TransactionClient,
+    messId: string,
+    actorId: string,
+  ) {
+    const actor = await db.mess_members.findFirst({
+      where: {
+        mess_id: messId,
+        user_id: actorId,
+        mess_role: 'MANAGER',
+        removed_at: null,
+        deleted_at: null,
+      },
+    });
+    if (!actor) {
+      throw new ForbiddenException({
+        message: 'Only managers can delete the mess',
+        code: ErrorCode.MANAGER_ONLY,
+      });
+    }
+    return actor;
+  }
+
+  private countOtherMembers(
+    db: Prisma.TransactionClient,
+    messId: string,
+    actorId: string,
+  ) {
+    return db.mess_members.count({
+      where: {
+        mess_id: messId,
+        user_id: { not: actorId },
+        removed_at: null,
+        deleted_at: null,
+      },
+    });
+  }
+
+  /** Counts for the delete confirm step. Nothing is changed. */
+  async getDeletePreview(
+    messId: string,
+    actorId: string,
+  ): Promise<MessDeletePreview> {
+    await this.requireManager(prisma, messId, actorId);
+
+    const mess = await prisma.messes.findFirst({
+      where: { id: messId, deleted_at: null },
+      select: { name: true },
+    });
+    if (!mess) {
+      throw new NotFoundException({
+        message: 'Mess not found',
+        code: ErrorCode.MESS_NOT_FOUND,
+      });
+    }
+
+    const [
+      other_members,
+      months,
+      meal_entries,
+      expenses,
+      deposits,
+      bazaar_submissions,
+      pending_invites,
+    ] = await Promise.all([
+      this.countOtherMembers(prisma, messId, actorId),
+      prisma.months.count({ where: { mess_id: messId, deleted_at: null } }),
+      prisma.meal_entries.count({
+        where: { month: { mess_id: messId }, deleted_at: null },
+      }),
+      prisma.expenses.count({ where: { mess_id: messId } }),
+      prisma.deposits.count({ where: { mess_id: messId, deleted_at: null } }),
+      prisma.bazaar_submissions.count({
+        where: { mess_id: messId, deleted_at: null },
+      }),
+      prisma.join_requests.count({
+        where: { mess_id: messId, status: 'PENDING' },
+      }),
+    ]);
+
+    return {
+      mess_name: mess.name,
+      other_members,
+      months,
+      meal_entries,
+      expenses,
+      deposits,
+      bazaar_submissions,
+      pending_invites,
+    };
+  }
+
+  /**
+   * Soft delete (ADR-010): the mess is marked deleted, the caller's
+   * membership ends (freeing them to create or join another mess, ADR-003)
+   * and pending invites are cancelled. Every row stays in the database, so a
+   * mistaken delete can be restored. Only the last remaining member, who
+   * must be a manager, can delete.
+   */
+  async deleteMess(messId: string, actorId: string): Promise<void> {
+    await prisma.$transaction(async (tx) => {
+      const actor = await this.requireManager(tx, messId, actorId);
+
+      const others = await this.countOtherMembers(tx, messId, actorId);
+      if (others > 0) {
+        throw new ConflictException({
+          message:
+            'Remove the other members before deleting the mess, or hand over the manager role and leave.',
+          code: ErrorCode.MESS_HAS_OTHER_MEMBERS,
+        });
+      }
+
+      const now = new Date();
+      const marked = await tx.messes.updateMany({
+        where: { id: messId, deleted_at: null },
+        data: { deleted_at: now, updated_at: now },
+      });
+      if (marked.count === 0) {
+        throw new NotFoundException({
+          message: 'Mess not found',
+          code: ErrorCode.MESS_NOT_FOUND,
+        });
+      }
+
+      await tx.mess_members.updateMany({
+        where: { mess_id: messId, removed_at: null },
+        data: { removed_at: now, updated_at: now },
+      });
+
+      await tx.join_requests.updateMany({
+        where: { mess_id: messId, status: 'PENDING' },
+        data: { status: 'CANCELLED', verified_at: now },
+      });
+
+      await tx.activity_logs.create({
+        data: {
+          mess_id: messId,
+          actor_id: actorId,
+          action: 'MEMBER_REMOVED',
+          entity_type: 'mess_members',
+          entity_id: actor.id,
+          details: { reason: 'mess_deleted' },
+        },
+      });
+    });
+  }
+
+  /**
+   * A member leaves on their own, at any time. Like a manager's Remove
+   * member, their meals, costs and deposits in the open month stay and are
+   * settled when it closes (they get a summary row there but are not carried
+   * into the next month). Closed months are untouched. Managers hand over
+   * the role first.
+   */
+  async leaveMess(messId: string, actorId: string): Promise<void> {
+    await prisma.$transaction(async (tx) => {
+      const member = await tx.mess_members.findFirst({
+        where: {
+          mess_id: messId,
+          user_id: actorId,
+          removed_at: null,
+          deleted_at: null,
+        },
+      });
+      if (!member) {
+        throw new NotFoundException({
+          message: 'You are not a member of this mess',
+          code: ErrorCode.NOT_MESS_MEMBER,
+        });
+      }
+
+      if (member.mess_role === 'MANAGER') {
+        throw new BadRequestException({
+          message:
+            'Managers cannot leave. Hand over the manager role in Settings first, or delete the mess if you are the only member.',
+          code: ErrorCode.MANAGER_CANNOT_LEAVE,
+        });
+      }
+
+      const now = new Date();
+      await tx.mess_members.update({
+        where: { id: member.id },
+        data: { removed_at: now, updated_at: now },
+      });
+
+      await tx.activity_logs.create({
+        data: {
+          mess_id: messId,
+          actor_id: actorId,
+          action: 'MEMBER_REMOVED',
+          entity_type: 'mess_members',
+          entity_id: member.id,
+          details: { reason: 'left' },
+        },
+      });
+    });
+  }
+
   async getMealTypes(messId: string) {
     const mealTypes = await prisma.meal_types.findMany({
       where: {
@@ -844,7 +1055,9 @@ export class MessesService {
 
     if (data.slug && data.slug !== mess.slug) {
       const existingSlug = await prisma.messes.findFirst({
-        where: { slug: data.slug, deleted_at: null, id: { not: messId } },
+        // Deleted messes keep their slug (soft delete) and the column is
+        // unique, so they count as taken too.
+        where: { slug: data.slug, id: { not: messId } },
       });
 
       if (existingSlug) {

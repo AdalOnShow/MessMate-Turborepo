@@ -10,7 +10,7 @@ import {
 } from "../../../lib/format";
 import { showSuccess } from "../../../store/success-dialog";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useSessionStore } from "../../../store";
 import { useGetMyMess } from "../../../hooks/use-messes";
 import { useGetActiveMonth } from "../../../hooks/use-months";
@@ -76,6 +76,7 @@ function BazaarForm({
 }) {
   const t = useTranslations("pages.bazaar");
   const tsd = useTranslations("feedback.successDialog");
+  const fieldId = useId();
   const { data: myMess } = useGetMyMess();
   const isManager = myMess?.current_user_role === "MANAGER";
   const submit = useSubmitBazaar(messId, monthId);
@@ -182,16 +183,28 @@ function BazaarForm({
   const fields = (
     <div className="space-y-5">
       <div>
-        <p className="mb-1.5 text-sm font-medium text-foreground">
-          {t("items")}
-        </p>
+        {/* Phones stack each row as a card with its own labels; from `sm`
+            the rows are one line, labelled by this header. */}
+        <div className="mb-1.5 flex gap-2 text-sm font-medium text-foreground">
+          <p className="sm:flex-1">{t("items")}</p>
+          <p className="hidden sm:block sm:w-48 sm:shrink-0">
+            {t("amountTaka")}
+          </p>
+        </div>
         <div className="space-y-2">
           {items.map((item, index) => (
             <div
               key={index}
               className="flex flex-col gap-2 rounded-lg border border-border p-2 sm:flex-row sm:border-0 sm:p-0"
             >
+              <label
+                htmlFor={`${fieldId}-name-${index}`}
+                className="-mb-1 text-xs font-medium text-foreground-muted sm:hidden"
+              >
+                {t("itemName")}
+              </label>
               <input
+                id={`${fieldId}-name-${index}`}
                 type="text"
                 value={item.name}
                 onChange={(e) => {
@@ -203,8 +216,15 @@ function BazaarForm({
                 className={`${inputClass} sm:flex-1`}
                 disabled={isPending}
               />
+              <label
+                htmlFor={`${fieldId}-amount-${index}`}
+                className="-mb-1 text-xs font-medium text-foreground-muted sm:hidden"
+              >
+                {t("amountTaka")}
+              </label>
               <div className="flex items-center gap-2 sm:w-48 sm:shrink-0">
                 <input
+                  id={`${fieldId}-amount-${index}`}
                   type="number"
                   inputMode="decimal"
                   min="0"

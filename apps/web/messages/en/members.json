@@ -54,5 +54,17 @@
     "sureWantRemove": "Are you sure you want to remove",
     "fromMessActionCannot": "from this mess? This action cannot be undone.",
     "removing": "Removing..."
+  },
+  "leaveMess": {
+    "title": "Leave mess",
+    "desc": "Leave this mess so you can create or join another one.",
+    "leaveButton": "Leave mess",
+    "blockedManager": "Managers can't leave. Hand over the manager role in Settings first, then leave here. If you are the only member, delete the mess in Settings instead.",
+    "goToSettings": "Go to Settings",
+    "dialogTitle": "Leave this mess?",
+    "dialogBody": "You will leave {name}. Your meals, costs and deposits in the current month stay and are settled when the manager closes the month — settle your bill with the manager directly, since you won't see it in the app after leaving. Past months stay in the mess's records. You can then create or join another mess.",
+    "cancel": "Cancel",
+    "leaving": "Leaving…",
+    "confirmLeave": "Leave mess"
   }
 }

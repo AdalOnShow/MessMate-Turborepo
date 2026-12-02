@@ -13,15 +13,20 @@ import { UserAvatar } from "../UserAvatar";
 import { Card, CardTitle } from "./shared";
 
 /**
- * Manager-only list of bazaar submissions waiting for a decision.
- * Renders nothing when there is nothing to approve, to keep the page calm.
+ * Bazaar submissions waiting for a decision. Managers get approve/reject
+ * buttons; members see the same list read-only (the API also refuses a
+ * member's approve/reject). Renders nothing when nothing is pending, to keep
+ * the page calm.
  */
 export function BazaarApprovals({
   messId,
   monthId,
+  readOnly = false,
 }: {
   messId: string;
   monthId: string;
+  /** Hide approve/reject (members). */
+  readOnly?: boolean;
 }) {
   const t = useTranslations("dashboard.home");
   // First page of pending only; shares its cache with the bazaar page's
@@ -87,36 +92,38 @@ export function BazaarApprovals({
               <span className="shrink-0 text-sm font-bold text-foreground tabular-nums">
                 {formatMoney(submission.total_amount)}
               </span>
-              <div className="flex shrink-0 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => reject.mutate(submission.id)}
-                  disabled={busy}
-                  aria-label={t("reject")}
-                  title={t("reject")}
-                  className="flex size-9 items-center justify-center rounded-full border border-border text-foreground-muted transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                >
-                  {rejecting ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <X size={16} />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => approve.mutate(submission.id)}
-                  disabled={busy}
-                  aria-label={t("approve")}
-                  title={t("approve")}
-                  className="flex size-9 items-center justify-center rounded-full bg-success text-white transition-colors hover:bg-success/90 disabled:opacity-50"
-                >
-                  {approving ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <Check size={16} />
-                  )}
-                </button>
-              </div>
+              {readOnly ? null : (
+                <div className="flex shrink-0 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => reject.mutate(submission.id)}
+                    disabled={busy}
+                    aria-label={t("reject")}
+                    title={t("reject")}
+                    className="flex size-9 items-center justify-center rounded-full border border-border text-foreground-muted transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                  >
+                    {rejecting ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <X size={16} />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => approve.mutate(submission.id)}
+                    disabled={busy}
+                    aria-label={t("approve")}
+                    title={t("approve")}
+                    className="flex size-9 items-center justify-center rounded-full bg-success text-white transition-colors hover:bg-success/90 disabled:opacity-50"
+                  >
+                    {approving ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Check size={16} />
+                    )}
+                  </button>
+                </div>
+              )}
             </li>
           );
         })}

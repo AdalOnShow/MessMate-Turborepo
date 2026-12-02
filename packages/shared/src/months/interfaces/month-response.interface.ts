@@ -80,6 +80,11 @@ export interface MonthClosePreviewResponse {
   meal_rate: number;
   /** Bazaar still waiting for approval: closing the month rejects it. */
   pending_bazaar_count: number;
+  /**
+   * Approved bazaar spend that no one is charged for because the month has
+   * no meals (meal rate 0). Closing the month drops it from every bill.
+   */
+  unallocated_bazaar: number;
   /** Members still in the mess: the ones whose balance can be carried. */
   members: MonthClosePreviewMember[];
 }

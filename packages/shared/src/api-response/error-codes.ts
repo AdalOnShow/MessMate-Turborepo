@@ -63,6 +63,10 @@ export const ErrorCode = {
   MEMBER_NOT_ACTIVE: "MEMBER_NOT_ACTIVE",
   CANNOT_REMOVE_SELF: "CANNOT_REMOVE_SELF",
   LAST_MANAGER: "LAST_MANAGER",
+  /** A mess can only be deleted by its last remaining member. */
+  MESS_HAS_OTHER_MEMBERS: "MESS_HAS_OTHER_MEMBERS",
+  /** Managers hand over the role (or delete the mess) instead of leaving. */
+  MANAGER_CANNOT_LEAVE: "MANAGER_CANNOT_LEAVE",
   /** ADR-004: at most 2 managers per mess. */
   MANAGER_LIMIT_REACHED: "MANAGER_LIMIT_REACHED",
   SLUG_TAKEN: "SLUG_TAKEN",

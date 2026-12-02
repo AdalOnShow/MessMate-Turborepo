@@ -30,7 +30,11 @@ import type {
   MessDashboardInfo,
   UserSearchResult,
 } from "../actions/members";
-import type { MealTypeInfo, MessInfo } from "../actions/messes";
+import type {
+  MealTypeInfo,
+  MessDeletePreview,
+  MessInfo,
+} from "../actions/messes";
 import type { MonthInfo, MonthSummaryInfo } from "../actions/months";
 import type { ProfileUser } from "../actions/auth";
 
@@ -125,6 +129,10 @@ export function searchUsers(query: string) {
 
 export function getMyMess() {
   return apiGet<MessInfo | null>("/messes/me");
+}
+
+export function getDeletePreview(messId: string) {
+  return apiGet<MessDeletePreview>(`/messes/${messId}/delete-preview`);
 }
 
 export function getMealTypes(messId: string) {

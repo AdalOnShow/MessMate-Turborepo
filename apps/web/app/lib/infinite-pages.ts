@@ -17,15 +17,26 @@ export function useOpenAtFirstPage(queryKey: QueryKey) {
     opened.current = id;
     // Runs before this component subscribes to the key, so no observer is
     // notified mid-render.
-    queryClient.setQueryData<{ pages: unknown[]; pageParams: unknown[] }>(
-      queryKey,
-      (data) =>
-        data && data.pages.length > 1
-          ? {
-              pages: data.pages.slice(0, 1),
-              pageParams: data.pageParams.slice(0, 1),
-            }
-          : data,
-    );
+    //
+    // setQueryData stamps the data as fetched *now* unless told otherwise.
+    // Calling it on every open made a stale list (e.g. restored from the
+    // offline cache) look fresh, so it was never refetched and another
+    // member's new bazaar never showed up. Only write when trimming, and
+    // keep the original fetch time so staleness still triggers a refetch.
+    const state = queryClient.getQueryState<{
+      pages: unknown[];
+      pageParams: unknown[];
+    }>(queryKey);
+    const data = state?.data;
+    if (data && data.pages.length > 1) {
+      queryClient.setQueryData(
+        queryKey,
+        {
+          pages: data.pages.slice(0, 1),
+          pageParams: data.pageParams.slice(0, 1),
+        },
+        { updatedAt: state.dataUpdatedAt },
+      );
+    }
   }
 }

@@ -9,6 +9,8 @@ const SUCCESS_MESSAGES = {
   expenseDeleted: "Expense deleted",
   messCreated: "Mess created",
   messSettingsSaved: "Mess settings saved",
+  messDeleted: "Mess deleted",
+  leftMess: "You left the mess",
   mealTypeUpdated: "Meal type updated",
   mealTypeAdded: "Meal type added",
   mealTypeDeleted: "Meal type deleted",
