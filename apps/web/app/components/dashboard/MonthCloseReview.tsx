@@ -58,6 +58,22 @@ export function MonthCloseReview({
         </p>
       )}
 
+      {preview.unallocated_bazaar > 0 && (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-accent-warm/30 bg-accent-warm/10 px-3 py-2 text-sm text-foreground"
+        >
+          <AlertTriangle
+            size={16}
+            className="mt-0.5 shrink-0 text-accent-warm"
+            aria-hidden
+          />
+          {t("unallocatedBazaarWarning", {
+            amount: formatMoney(preview.unallocated_bazaar),
+          })}
+        </p>
+      )}
+
       <div className="rounded-xl border border-border">
         <label className="flex cursor-pointer items-start gap-3 border-b border-border p-3">
           <input

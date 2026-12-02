@@ -360,6 +360,7 @@
     "carrySummary": "{carried} of {total} balances will carry.",
     "settledCount": "{count, plural, one {# member is} other {# members are}} already settled.",
     "summaryKept": "Everyone's real final balance stays in this month's summary either way.",
+    "unallocatedBazaarWarning": "No meals were entered this month, so {amount} of approved bazaar is not charged to anyone. If you close the month now, it is left out of every bill and balance. Enter the meals first if it should count.",
     "pendingBazaarWarning": "{count, plural, one {# bazaar entry is} other {# bazaar entries are}} still waiting for approval. Closing the month rejects {count, plural, one {it} other {them}}; approve first if they should count.",
     "lockReminderTitle": "Important:",
     "lockReminder": "After closing, nothing in {title} can be edited or deleted: meals, deposits, expenses and bazaar are all locked. Check everything first.",

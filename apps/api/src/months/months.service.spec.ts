@@ -232,6 +232,7 @@ describe('MonthsService', () => {
 
       expect(preview.title).toBe('October 2026');
       expect(preview.pending_bazaar_count).toBe(2);
+      expect(preview.unallocated_bazaar).toBe(0);
       expect(
         preview.members.map((m) => [m.user.name, m.final_balance]),
       ).toEqual([
@@ -242,6 +243,32 @@ describe('MonthsService', () => {
       expect(
         prismaMock.member_month_summaries.createMany,
       ).not.toHaveBeenCalled();
+    });
+
+    it('reports bazaar spend that no one is charged for when there are no meals', async () => {
+      prismaMock.months.findFirst.mockResolvedValue(
+        monthRow({ id: OCT, title: 'October 2026' }),
+      );
+      prismaMock.mess_members.findMany
+        .mockResolvedValueOnce([{ id: 'alice' }])
+        .mockResolvedValueOnce([
+          { id: 'alice', user: { id: 'u-alice', name: 'Alice', avatar: null } },
+        ]);
+      prismaMock.meal_entries.findMany.mockResolvedValue([]);
+      prismaMock.expenses.findMany.mockResolvedValue([
+        { type: 'BAZAAR', amount: '925.00', members: [] },
+      ]);
+      prismaMock.deposits.findMany.mockResolvedValue([
+        { member_id: 'alice', amount: 1500 },
+      ]);
+      prismaMock.carry_forward_balances.findMany.mockResolvedValue([]);
+      prismaMock.bazaar_submissions.count.mockResolvedValue(0);
+
+      const preview = await service.getClosePreview(MESS);
+
+      expect(preview.unallocated_bazaar).toBe(925);
+      expect(preview.meal_rate).toBe(0);
+      expect(preview.members[0].final_balance).toBe(1500);
     });
 
     it('404 NO_ACTIVE_MONTH when no month is open', async () => {

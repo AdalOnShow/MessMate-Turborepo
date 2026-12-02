@@ -70,6 +70,11 @@ export function useBazaarSubmissions(
     // Kept up to date by the mutations below, not by the global
     // "invalidate everything after a write" in query-client.ts.
     meta: { manualCacheUpdate: true },
+    // Other members submit from their own phones, which this device's
+    // in-place cache updates never see. Recheck when the app comes back to
+    // the foreground (the list is cut to one page on open, so this is
+    // usually a single small request).
+    refetchOnWindowFocus: true,
   });
 
   const pages = query.data?.pages;
