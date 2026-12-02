@@ -57,7 +57,10 @@
     "messNameRequired": "Mess name is required",
     "nameMustAtLeast": "Name must be at least 2 characters",
     "creating": "Creating...",
-    "createMess": "Create Mess"
+    "createMess": "Create Mess",
+    "leaveOrDelete": "Created this mess by mistake, or want to switch?",
+    "manageAsManager": "Delete it in Settings",
+    "manageAsMember": "Leave it on the Members page"
   },
   "deposits": {
     "needPartMessAdd": "You need to be part of a mess to add deposits.",
@@ -393,6 +396,35 @@
       "makeMemberDesc": "{name} becomes a normal member. You stay the only manager.",
       "confirmStepDown": "Step down",
       "confirmMakeMember": "Make member"
+    },
+    "deleteMess": {
+      "title": "Delete mess",
+      "desc": "Remove this mess for everyone. You'll be free to create or join another mess straight away.",
+      "deleteButton": "Delete mess",
+      "blockedOthers": "You can delete the mess only when you are its last member. Remove the other members first, or hand over the manager role above and leave from the Members page.",
+      "dialogTitle": "Delete this mess?",
+      "loading": "Checking what's in this mess…",
+      "willRemove": "This will remove {name} and everything in it for everyone:",
+      "countMonths": "Months: {count}",
+      "countMeals": "Meal entries: {count}",
+      "countExpenses": "Expenses: {count}",
+      "countDeposits": "Deposits: {count}",
+      "countBazaar": "Bazaar entries: {count}",
+      "countInvites": "Pending invites (will be cancelled): {count}",
+      "alsoMembership": "Meal types, settings, activity and your membership go with it. Your account is not deleted.",
+      "typeToConfirm": "Type the mess name to confirm:",
+      "cancel": "Cancel",
+      "deleting": "Deleting…",
+      "confirmDelete": "Delete mess"
     }
+  },
+  "joinMess": {
+    "title": "Joining an existing mess?",
+    "n1": "1",
+    "n2": "2",
+    "n3": "3",
+    "step1": "Give your email address to your mess manager.",
+    "step2": "The manager sends you an invite from Members → Add Member.",
+    "step3": "Accept the invite — it appears at the top of your dashboard."
   }
 }

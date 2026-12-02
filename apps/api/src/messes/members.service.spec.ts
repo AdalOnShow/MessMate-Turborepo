@@ -349,4 +349,106 @@ describe('MessesService – members', () => {
       });
     });
   });
+
+  describe('deleteMess', () => {
+    const managerRow = { id: 'member-m', mess_role: 'MANAGER' };
+
+    it('rejects a non-manager (server-side, not just the hidden button)', async () => {
+      prismaMock.mess_members.findFirst.mockResolvedValue(null);
+
+      await rejectsWith(
+        service.deleteMess(MESS, TARGET),
+        ForbiddenException,
+        ErrorCode.MANAGER_ONLY,
+      );
+      expect(prismaMock.messes.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects while other members remain', async () => {
+      prismaMock.mess_members.findFirst.mockResolvedValue(managerRow);
+      prismaMock.mess_members.count.mockResolvedValue(1);
+
+      await rejectsWith(
+        service.deleteMess(MESS, MANAGER),
+        ConflictException,
+        ErrorCode.MESS_HAS_OTHER_MEMBERS,
+      );
+      expect(prismaMock.messes.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('soft-deletes, frees the manager and cancels pending invites', async () => {
+      prismaMock.mess_members.findFirst.mockResolvedValue(managerRow);
+      prismaMock.mess_members.count.mockResolvedValue(0);
+      prismaMock.messes.updateMany.mockResolvedValue({ count: 1 });
+      prismaMock.mess_members.updateMany.mockResolvedValue({ count: 1 });
+      prismaMock.join_requests.updateMany.mockResolvedValue({ count: 2 });
+      prismaMock.activity_logs.create.mockResolvedValue({});
+
+      await service.deleteMess(MESS, MANAGER);
+
+      expect(prismaMock.messes.updateMany).toHaveBeenCalledWith({
+        where: { id: MESS, deleted_at: null },
+        data: expect.objectContaining({ deleted_at: expect.any(Date) }),
+      });
+      expect(prismaMock.mess_members.updateMany).toHaveBeenCalledWith({
+        where: { mess_id: MESS, removed_at: null },
+        data: expect.objectContaining({ removed_at: expect.any(Date) }),
+      });
+      expect(prismaMock.join_requests.updateMany).toHaveBeenCalledWith({
+        where: { mess_id: MESS, status: 'PENDING' },
+        data: expect.objectContaining({ status: 'CANCELLED' }),
+      });
+      // Nothing is hard-deleted.
+      expect(prismaMock.messes.delete).not.toHaveBeenCalled();
+      expect(prismaMock.messes.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('leaveMess', () => {
+    it('rejects a manager and points to hand over / delete', async () => {
+      prismaMock.mess_members.findFirst.mockResolvedValue(
+        memberRow({ user_id: MANAGER, mess_role: 'MANAGER' }),
+      );
+
+      await rejectsWith(
+        service.leaveMess(MESS, MANAGER),
+        BadRequestException,
+        ErrorCode.MANAGER_CANNOT_LEAVE,
+      );
+      expect(prismaMock.mess_members.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects someone who is not a member', async () => {
+      prismaMock.mess_members.findFirst.mockResolvedValue(null);
+
+      await rejectsWith(
+        service.leaveMess(MESS, TARGET),
+        NotFoundException,
+        ErrorCode.NOT_MESS_MEMBER,
+      );
+    });
+
+    it('ends the membership (even mid-month) and logs it', async () => {
+      prismaMock.mess_members.findFirst.mockResolvedValue(memberRow());
+      prismaMock.mess_members.update.mockResolvedValue({});
+      prismaMock.activity_logs.create.mockResolvedValue({});
+
+      await service.leaveMess(MESS, TARGET);
+
+      expect(prismaMock.mess_members.update).toHaveBeenCalledWith({
+        where: { id: 'member-1' },
+        data: expect.objectContaining({ removed_at: expect.any(Date) }),
+      });
+      // Their open-month meals/deposits are not touched: settled at close.
+      expect(prismaMock.meal_entries.updateMany).not.toHaveBeenCalled();
+      expect(prismaMock.deposits.updateMany).not.toHaveBeenCalled();
+      expect(prismaMock.activity_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'MEMBER_REMOVED',
+          actor_id: TARGET,
+          details: { reason: 'left' },
+        }),
+      });
+    });
+  });
 });

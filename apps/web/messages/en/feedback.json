@@ -93,7 +93,9 @@
       "BAZAAR_TOTAL_ZERO": "The bazaar total must be more than 0. Add the item prices.",
       "BAZAAR_NOT_PENDING": "This bazaar was already approved or rejected, so it can't be changed.",
       "BAZAAR_CHANGED": "Someone else just changed this bazaar. Refresh and try again.",
-      "BAZAAR_NOT_OWNER": "Only the person who added this bazaar or a manager can change it."
+      "BAZAAR_NOT_OWNER": "Only the person who added this bazaar or a manager can change it.",
+      "MESS_HAS_OTHER_MEMBERS": "Other members are still in this mess. Remove them first, or hand over the manager role and leave.",
+      "MANAGER_CANNOT_LEAVE": "Managers can't leave. Hand over the manager role in Settings first, or delete the mess if you are the only member."
     },
     "validation": {
       "EMAIL_INVALID": "Enter a valid email, like name@gmail.com.",
@@ -188,7 +190,9 @@
     "profileUpdated": "Profile updated",
     "passwordChanged": "Password changed",
     "profilePhotoUpdated": "Profile photo updated",
-    "profilePhotoRemoved": "Profile photo removed"
+    "profilePhotoRemoved": "Profile photo removed",
+    "messDeleted": "Mess deleted",
+    "leftMess": "You left the mess"
   },
   "successDialog": {
     "titles": {

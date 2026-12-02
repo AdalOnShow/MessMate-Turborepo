@@ -26,6 +26,7 @@ import { MealsByMember } from "../../components/dashboard/home/MealsByMember";
 import { MySummary } from "../../components/dashboard/home/MySummary";
 import { NoMonthNotice } from "../../components/dashboard/home/NoMonthNotice";
 import { RecentActivity } from "../../components/dashboard/home/RecentActivity";
+import { JoinMessSteps } from "../../components/dashboard/JoinMessSteps";
 
 function InviteBanner() {
   const t = useTranslations("pages.home");
@@ -237,19 +238,23 @@ export default function DashboardPage() {
           isManager={myMess.current_user_role === "MANAGER"}
         />
       ) : (
-        <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-          <p className="text-lg font-semibold text-foreground">
-            {t("noMessYet")}
-          </p>
-          <p className="mt-1 text-sm text-foreground-muted">
-            {t("createMessStartTracking")}
-          </p>
-          <Link
-            href="/dashboard/create-mess"
-            className="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-          >
-            {t("createMess")}
-          </Link>
+        <div className="rounded-2xl border border-border bg-surface p-5 sm:p-8">
+          <div className="text-center">
+            <p className="text-lg font-semibold text-foreground">
+              {t("noMessYet")}
+            </p>
+            <p className="mt-1 text-sm text-foreground-muted">
+              {t("createMessStartTracking")}
+            </p>
+            <Link
+              href="/dashboard/create-mess"
+              className="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+            >
+              {t("createMess")}
+            </Link>
+          </div>
+          {/* Secondary to Create Mess: a quieter block underneath. */}
+          <JoinMessSteps className="mx-auto mt-6 max-w-md bg-surface-raised" />
         </div>
       )}
     </>

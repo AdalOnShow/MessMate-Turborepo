@@ -32,6 +32,30 @@ export async function updateMess(messId: string, data: UpdateMessPayload) {
   return api.patch<MessInfo>(`/messes/${messId}`, data);
 }
 
+/** Counts shown before a mess is deleted (see `getDeletePreview` read). */
+export interface MessDeletePreview {
+  mess_name: string;
+  other_members: number;
+  months: number;
+  meal_entries: number;
+  expenses: number;
+  deposits: number;
+  bazaar_submissions: number;
+  pending_invites: number;
+}
+
+/** Soft-deletes the mess. Only a manager who is the last member can. */
+export async function deleteMess(messId: string) {
+  return api.delete<{ success: boolean; message: string }>(`/messes/${messId}`);
+}
+
+/** The caller leaves the mess (members only, between months). */
+export async function leaveMess(messId: string) {
+  return api.post<{ success: boolean; message: string }>(
+    `/messes/${messId}/leave`,
+  );
+}
+
 export interface MealTypeInfo {
   id: string;
   mess_id: string;
