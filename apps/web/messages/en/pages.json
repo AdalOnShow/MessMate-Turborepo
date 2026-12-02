@@ -4,6 +4,8 @@
     "loadingMore": "Loading...",
     "retryLoadMore": "Couldn't load more. Retry",
     "items": "Items",
+    "amountTaka": "Amount (৳)",
+    "itemName": "Item name",
     "addItem": "Add Item",
     "expenseDate": "Expense Date",
     "total": "Total",

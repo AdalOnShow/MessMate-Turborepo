@@ -330,7 +330,7 @@ function ExpenseList({
         <EmptyBlock message={t("noExpensesOfType")} />
       ) : (
         <div
-          className={`overflow-x-auto rounded-xl border border-border bg-surface transition-opacity ${
+          className={`relative overflow-x-auto rounded-xl border border-border bg-surface transition-opacity ${
             query.isPlaceholderData ? "opacity-60" : ""
           }`}
         >
@@ -466,7 +466,7 @@ function MealList({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
         <table className="table-sticky-first w-full text-sm">
           <thead>
             <tr className="border-b border-border">
@@ -669,7 +669,7 @@ function DepositList({
         <EmptyBlock message={t("noDepositsRecordedMonth")} />
       ) : (
         <div
-          className={`overflow-x-auto rounded-xl border border-border bg-surface transition-opacity ${
+          className={`relative overflow-x-auto rounded-xl border border-border bg-surface transition-opacity ${
             query.isPlaceholderData ? "opacity-60" : ""
           }`}
         >
@@ -827,7 +827,7 @@ function BazaarSummaryView({
         <EmptyBlock message={t("noBazaarOfStatus")} />
       ) : (
         <div
-          className={`overflow-x-auto rounded-xl border border-border bg-surface transition-opacity ${
+          className={`relative overflow-x-auto rounded-xl border border-border bg-surface transition-opacity ${
             query.isPlaceholderData ? "opacity-60" : ""
           }`}
         >
