@@ -12,10 +12,7 @@ import {
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
-import type {
-  useMemberDashboard,
-  useMessDashboard,
-} from "@/app/hooks/use-members";
+import type { useMessDashboard } from "@/app/hooks/use-members";
 import { formatMoney } from "@/app/lib/format";
 import { cn } from "@/app/lib/utils";
 import { QueryErrorState } from "../../feedback/QueryErrorState";
@@ -225,8 +222,14 @@ function percentOf(part: number, whole: number) {
 /** Manager hero: the whole mess's balance for the active month. */
 export function MessBalanceHero({
   query,
+  isManager = true,
 }: {
   query: ReturnType<typeof useMessDashboard>;
+  /**
+   * Members can't open the Deposits/Expenses pages (they are manager-only),
+   * so for them those tiles open Reports, which lists both read-only.
+   */
+  isManager?: boolean;
 }) {
   const t = useTranslations("dashboard.home");
   const data = query.data;
@@ -258,74 +261,19 @@ export function MessBalanceHero({
           label: t("deposits"),
           value: formatMoney(data.total_deposits),
           icon: WalletCards,
-          href: "/dashboard/deposits",
+          href: isManager ? "/dashboard/deposits" : "/dashboard/reports",
         },
         {
           label: t("expenses"),
           value: formatMoney(data.total_expenses),
           icon: ReceiptText,
-          href: "/dashboard/expenses",
+          href: isManager ? "/dashboard/expenses" : "/dashboard/reports",
         },
         {
           label: t("members"),
           value: String(data.total_members),
           icon: Users,
           href: "/dashboard/members",
-        },
-      ]}
-    />
-  );
-}
-
-/** Member hero: the signed-in member's own balance. */
-export function MyBalanceHero({
-  query,
-}: {
-  query: ReturnType<typeof useMemberDashboard>;
-}) {
-  const t = useTranslations("dashboard.home");
-  const data = query.data;
-
-  if (query.isPending) return <HeroSkeleton />;
-  if (!data) {
-    return (
-      <QueryErrorState
-        error={query.error}
-        onRetry={query.refetch}
-        isRetrying={query.isFetching}
-        resource="your summary"
-      />
-    );
-  }
-
-  const carried = data.previous_balance;
-  const covered = percentOf(data.deposit_amount, data.final_bill);
-  return (
-    <BalanceBody
-      label={t("myBalance")}
-      balance={data.current_balance}
-      note={
-        carried
-          ? t("carried", {
-              amount: `${carried < 0 ? "−" : "+"}${formatMoney(Math.abs(carried))}`,
-            })
-          : undefined
-      }
-      progress={
-        covered === undefined
-          ? undefined
-          : { percent: covered, label: t("billCovered", { percent: covered }) }
-      }
-      stats={[
-        {
-          label: t("deposits"),
-          value: formatMoney(data.deposit_amount),
-          icon: WalletCards,
-        },
-        {
-          label: t("bill"),
-          value: formatMoney(data.final_bill),
-          icon: ReceiptText,
         },
       ]}
     />
