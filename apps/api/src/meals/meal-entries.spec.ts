@@ -18,7 +18,7 @@ const ctx = (over: Partial<PrepareContext> = {}): PrepareContext => ({
   ...over,
 });
 
-// `now` is 16:00 on Nov 17 in Bangladesh, so Nov 16 is the latest past day.
+// `now` is 16:00 on Nov 17 in Bangladesh, so Nov 17 is the latest day.
 const day = '2026-11-16T00:00:00.000Z';
 
 function expectRejected(fn: () => unknown, message: string) {
@@ -78,9 +78,20 @@ describe('prepareMealEntries', () => {
     );
   });
 
-  it('rejects today and upcoming days (Bangladesh time)', () => {
+  it('allows today and rejects upcoming days (Bangladesh time)', () => {
+    expect(() =>
+      prepareMealEntries(
+        [
+          {
+            memberId: MEMBER,
+            date: '2026-11-17T00:00:00.000Z', // today
+            meals: { [LUNCH]: 1 },
+          },
+        ],
+        ctx(),
+      ),
+    ).not.toThrow();
     for (const date of [
-      '2026-11-17T00:00:00.000Z', // today
       '2026-11-18T00:00:00.000Z', // tomorrow
       '2027-01-30T00:00:00.000Z',
     ]) {
@@ -90,23 +101,23 @@ describe('prepareMealEntries', () => {
             [{ memberId: MEMBER, date, meals: { [LUNCH]: 1 } }],
             ctx(),
           ),
-        'Meals can only be saved for past days',
+        'Meals cannot be saved for future days',
       );
     }
   });
 
   it('uses the Bangladesh date, not the UTC date', () => {
-    // 01:00 on Nov 18 in Dhaka is still Nov 17 in UTC: Nov 17 has ended.
+    // 01:00 on Nov 18 in Dhaka is still Nov 17 in UTC: Nov 18 is today.
     const lateNight = ctx({ now: new Date('2026-11-17T19:00:00Z') });
     const entry = (date: string) => [
       { memberId: MEMBER, date, meals: { [LUNCH]: 1 } },
     ];
     expect(() =>
-      prepareMealEntries(entry('2026-11-17T00:00:00.000Z'), lateNight),
+      prepareMealEntries(entry('2026-11-18T00:00:00.000Z'), lateNight),
     ).not.toThrow();
     expectRejected(
-      () => prepareMealEntries(entry('2026-11-18T00:00:00.000Z'), lateNight),
-      'Meals can only be saved for past days',
+      () => prepareMealEntries(entry('2026-11-19T00:00:00.000Z'), lateNight),
+      'Meals cannot be saved for future days',
     );
   });
 

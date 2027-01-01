@@ -18,7 +18,8 @@ export interface SuccessSummary {
     | "bazaarSubmitted"
     | "bazaarUpdated"
     | "bazaarDeleted"
-    | "mealsSaved";
+    | "mealsSaved"
+    | "mealsUpdated";
   /** What was saved, so a mistake is easy to spot. */
   rows: { label: string; value: string }[];
   hint?: string;

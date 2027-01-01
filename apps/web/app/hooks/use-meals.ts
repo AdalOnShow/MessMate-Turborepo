@@ -55,11 +55,16 @@ export function useBulkSaveMealEntries(
 export function useUpdateMealDay(
   messId: string | undefined,
   monthId: string | undefined,
+  options: { successToast?: boolean } = {},
 ) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    meta: { successMessage: "mealsUpdated" },
+    // The Meals page shows its own SuccessDialog, so it opts out of the toast.
+    meta:
+      options.successToast === false
+        ? undefined
+        : { successMessage: "mealsUpdated" },
     mutationFn: async (payload: BulkMealEntriesPayload) => {
       if (!messId || !monthId) throw new Error("No mess or month ID");
       return unwrap(updateMealDay(messId, monthId, payload));
