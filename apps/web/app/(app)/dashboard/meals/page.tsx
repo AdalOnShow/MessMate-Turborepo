@@ -26,6 +26,7 @@ import { useMembers, type MemberData } from "../../../hooks/use-members";
 import {
   useGetMealEntries,
   useBulkSaveMealEntries,
+  useUpdateMealDay,
 } from "../../../hooks/use-meals";
 import {
   Check,
@@ -69,14 +70,13 @@ function shiftDate(ymd: string, days: number): string {
 }
 
 /**
- * The latest day meals can be saved for: yesterday in Bangladesh. The API
- * rejects today and later (MEAL_DATE_NOT_PAST), so the picker stops here.
+ * The latest day meals can be saved for: today in Bangladesh. The API
+ * rejects future days (MEAL_DATE_NOT_PAST), so the picker stops here.
  */
 function latestMealDate(): string {
-  const todayDhaka = new Intl.DateTimeFormat("en-CA", {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dhaka",
   }).format(new Date());
-  return shiftDate(todayDhaka, -1);
 }
 
 /** Days a mess's first month may reach back before it started. */
@@ -194,8 +194,8 @@ export default function MealsPage() {
         ? startDay
         : shiftDate(startDay, -FIRST_MONTH_GRACE_DAYS)
       : undefined;
-  // A month opened today (e.g. on the 1st, right after closing the last
-  // one) has no finished day yet: yesterday belongs to the closed month.
+  // A month whose start day is still in the future has no day to fill in
+  // yet. A month opened today can take today's meals right away.
   const noDayYet = !!earliestDate && latestDate < earliestDate;
   const atEarliest = !!earliestDate && selectedDate <= earliestDate;
   if (earliestDate && !noDayYet && selectedDate < earliestDate) {
@@ -231,16 +231,19 @@ export default function MealsPage() {
   // count as unsaved changes until the manager presses Save. Only managers
   // see them, and only once the day's entries have loaded, so a slow or
   // failed load never shows defaults over real data.
-  // A day with meals is saved once. Changing it later happens one day at a
-  // time in Reports, so this grid is read-only for it.
-  const dayLocked = useMemo(
+  // A past day with meals is saved once. Changing it later happens one day
+  // at a time in Reports, so this grid is read-only for it. Today stays
+  // editable here all day: lunch can be saved at noon and dinner added at
+  // night, through the same update endpoint Reports uses.
+  const daySaved = useMemo(
     () => (entries ?? []).some((e) => e.total_meal > 0),
     [entries],
   );
+  const dayLocked = daySaved && selectedDate !== latestDate;
 
   const defaultRows = useMemo(() => {
     const map: Record<string, Record<string, number>> = {};
-    if (!isManager || !entries || dayLocked) return map;
+    if (!isManager || !entries || daySaved) return map;
     const row: Record<string, number> = {};
     for (const mt of activeMealTypes) {
       if (mt.value > 0) row[mt.id] = Math.min(10, mt.value);
@@ -250,7 +253,7 @@ export default function MealsPage() {
       if (!entryMap[member.id]) map[member.id] = row;
     }
     return map;
-  }, [isManager, entries, dayLocked, activeMealTypes, activeMembers, entryMap]);
+  }, [isManager, entries, daySaved, activeMealTypes, activeMembers, entryMap]);
 
   // What the grid starts from for a member: their saved row, else defaults.
   const baseRow = useCallback(
@@ -310,18 +313,21 @@ export default function MealsPage() {
     [activeMembers, baseRow],
   );
 
-  // Rows to send on save: every edited member, plus every member still on
-  // untouched defaults.
+  // Rows to send on save: every edited member, plus (on a day with nothing
+  // saved yet) every member still on untouched defaults. Re-editing today
+  // sends only the rows the manager actually touched.
   const pendingRows = useMemo(() => {
     const rows: Record<string, Record<string, number>> = {};
-    for (const [memberId, row] of Object.entries(defaultRows)) {
-      rows[memberId] = row;
+    if (!daySaved) {
+      for (const [memberId, row] of Object.entries(defaultRows)) {
+        rows[memberId] = row;
+      }
     }
     for (const [memberId, row] of Object.entries(localGrid)) {
       rows[memberId] = { ...baseRow(memberId), ...row };
     }
     return rows;
-  }, [defaultRows, localGrid, baseRow]);
+  }, [daySaved, defaultRows, localGrid, baseRow]);
 
   const hasChanges = Object.keys(pendingRows).length > 0;
   const isUnsaved = (memberId: string) => pendingRows[memberId] !== undefined;
@@ -350,7 +356,11 @@ export default function MealsPage() {
     };
   };
 
-  const saveMutation = useBulkSaveMealEntries(messId, monthId);
+  const bulkSaveMutation = useBulkSaveMealEntries(messId, monthId);
+  const updateDayMutation = useUpdateMealDay(messId, monthId, {
+    successToast: false,
+  });
+  const saveMutation = daySaved ? updateDayMutation : bulkSaveMutation;
   const tsd = useTranslations("feedback.successDialog");
   const online = useOnline();
   // Until the saved day is re-read, the old entries would make the default
@@ -379,7 +389,7 @@ export default function MealsPage() {
       {
         onSuccess: async () => {
           showSuccess({
-            title: "mealsSaved",
+            title: daySaved ? "mealsUpdated" : "mealsSaved",
             rows: [
               {
                 label: tsd("labels.date"),

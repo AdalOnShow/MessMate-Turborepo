@@ -71,8 +71,8 @@ function invalid(message: string): never {
  * - A date must be a calendar day (UTC midnight). Entries are unique per
  *   exact timestamp, so two times on the same day would create two rows and
  *   bill the member twice.
- * - Only days that have ended (yesterday or earlier, Bangladesh time) can be
- *   saved, so nobody bills meals that haven't been eaten yet.
+ * - Only today or earlier (Bangladesh time) can be saved, so meals can be
+ *   recorded the same day but never for a future day.
  * - Every meal counts as 1 toward the bill; the meal type's `value` is only
  *   the default count the grid is pre-filled with.
  * - A deleted meal type may only appear with the count already saved for that
@@ -85,7 +85,7 @@ export function prepareMealEntries(
   const earliest =
     startOfUtcDay(ctx.monthStartedAt) -
     (ctx.hasEarlierMonth ? 0 : MEAL_DATE_GRACE_DAYS * DAY_MS);
-  const latest = dhakaToday(ctx.now) - DAY_MS;
+  const latest = dhakaToday(ctx.now);
 
   const seen = new Set<string>();
 
@@ -97,7 +97,7 @@ export function prepareMealEntries(
     }
     if (time > latest) {
       throw new BadRequestException({
-        message: 'Meals can only be saved for past days',
+        message: 'Meals cannot be saved for future days',
         code: ErrorCode.MEAL_DATE_NOT_PAST,
       });
     }
